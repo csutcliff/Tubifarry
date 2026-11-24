@@ -350,6 +350,7 @@ namespace Tubifarry.Core.FFmpeg
 
             logger.Trace("Extracting audio from video file: {0}", Path.GetFileName(file.FilePath));
 
+            string? tempOutputPath = null;
             try
             {
                 IMediaAnalysis analysis = await FFProbe.AnalyseAsync(file.FilePath);
@@ -364,7 +365,7 @@ namespace Tubifarry.Core.FFmpeg
                 string codec = audioStream.CodecName.ToLowerInvariant();
                 string extension = AudioFormatHelper.GetFileExtensionForCodec(codec);
                 string finalOutputPath = Path.ChangeExtension(file.FilePath, extension);
-                string tempOutputPath = Path.ChangeExtension(file.FilePath, $".extracted{extension}");
+                tempOutputPath = Path.ChangeExtension(file.FilePath, $".extracted{extension}");
 
                 if (File.Exists(tempOutputPath))
                     File.Delete(tempOutputPath);
@@ -380,6 +381,9 @@ namespace Tubifarry.Core.FFmpeg
             catch (Exception ex)
             {
                 logger.Error(ex, "Failed to extract audio from video: {0}", file.FilePath);
+                // A partial extract has an importable extension, so drop it while the source is still there
+                if (tempOutputPath != null && File.Exists(file.FilePath))
+                    File.Delete(tempOutputPath);
                 return false;
             }
         }
